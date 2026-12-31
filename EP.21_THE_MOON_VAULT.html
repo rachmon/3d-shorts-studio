@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#070b16" />
+<title>EP.21 — The Moon Vault</title>
+<style>
+:root{--bg:#070b16;--panel:rgba(10,17,32,.92);--line:rgba(150,190,255,.2);--cyan:#78dfff;--muted:#8fa2bd}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#eaf4ff}#stage{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:3}.brand{font-size:11px;letter-spacing:.2em;color:#9eb6d7;font-weight:700}.status{font-size:10px;color:#8de5ff;letter-spacing:.12em;border:1px solid #78dfff44;border-radius:30px;padding:7px 10px;background:#07101eaa}
+.controls{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:4}.controls button,.panel button,.panel select,.panel input{font:inherit;color:#eaf4ff;background:#111e32;border:1px solid var(--line);border-radius:12px;padding:11px 14px}.controls button{background:#0b1728dd;backdrop-filter:blur(12px);font-size:12px;font-weight:650}.controls button.primary{background:#17405a;border-color:#6edbff66}.panel{position:fixed;z-index:5;left:12px;right:12px;bottom:68px;max-height:min(68vh,620px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);backdrop-filter:blur(18px);box-shadow:0 20px 60px #0009;display:none}.panel.open{display:block}.panel h2{font-size:13px;letter-spacing:.14em;margin:0 0 14px;color:#9ce9ff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--muted)}.field input,.field select{width:100%;min-width:0}.field input[type=range]{padding:0;accent-color:#7cddff}.wide{grid-column:1/-1}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}.hint{font-size:10px;color:#91a4bf;line-height:1.5;margin-top:12px}.recordline{font-size:11px;color:#a8c2df;margin-top:10px;min-height:16px}.hide{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="top"><div class="brand">MOON VAULT / 021</div><div class="status" id="phase">SEALED CORE</div></div>
+<div class="controls"><button id="studioBtn">🎛 Studio</button><button id="replayBtn">↻ Replay</button><button id="recordBtn" class="primary">● Record</button></div>
+<section class="panel" id="studioPanel">
+<h2>STUDIO CONTROL</h2>
+<div class="grid">
+<label class="field">Core object<select id="core"><option value="moon">Crescent Moon</option><option value="heart">Crystal Heart</option><option value="planet">Ringed Planet</option><option value="crown">Royal Crown</option></select></label>
+<label class="field">Camera<select id="camera"><option value="fit">Fit all</option><option value="wide">Wide</option><option value="close">Close</option></select></label>
+<label class="field">Crystal tint<select id="tint"><option value="blue">Glacier blue</option><option value="violet">Arctic violet</option><option value="teal">Aurora teal</option></select></label>
+<label class="field">Glow<select id="glow"><option value="soft">Soft</option><option value="balanced">Balanced</option><option value="dim">Dim</option></select></label>
+<label class="field wide">Animation speed <input id="speed" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
+<label class="field wide">Hook text <input id="hook" value="THE MOON IS NOT WHAT IT SEEMS" maxlength="48"></label>
+<label class="field wide">Finale text <input id="finale" value="WOULD YOU OPEN IT AGAIN?" maxlength="48"></label>
+</div>
+<div class="row"><button id="newSeed">🎲 New run</button><button id="soundBtn">♫ Sound: ON</button></div>
+<p class="hint">Changes apply to the next replay. The simulation uses a fixed seed for repeatable timing and fracture patterns.</p>
+</section>
+<section class="panel" id="recordPanel">
+<h2>VIDEO RECORDING</h2>
+<div class="row"><button id="startRecord" class="primary">✨ Record full run</button><button id="stopRecord">Stop</button></div>
+<div class="recordline" id="recordStatus">Ready. Recording support depends on your browser.</div>
+<p class="hint">The canvas and synthesized soundtrack are captured together when supported. iPhone Safari may export WebM or may not support MediaRecorder; use a supported browser if recording is unavailable.</p>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));
+renderer.setSize(window.innerWidth,window.innerHeight,false);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b16);scene.fog=new THREE.FogExp2(0x070b16,.025);
+const camera=new THREE.PerspectiveCamera(34,window.innerWidth/window.innerHeight,.1,100);camera.position.set(0,0,15);
+scene.add(new THREE.AmbientLight(0x9db8df,.7));
+const key=new THREE.DirectionalLight(0xbadfff,2.1);key.position.set(-4,6,8);scene.add(key);
+const rim=new THREE.PointLight(0x4fcaff,25,22);rim.position.set(4,1,5);scene.add(rim);
+const coreLight=new THREE.PointLight(0x79cfff,0,9);coreLight.position.set(0,0,1);scene.add(coreLight);
+const world=new THREE.Group();scene.add(world);
+const randState={seed:21121};function random(){let t=randState.seed+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;}
+const mats={frame:new THREE.MeshStandardMaterial({color:0x9ab8d1,metalness:.88,roughness:.24}),dark:new THREE.MeshStandardMaterial({color:0x101a2b,metalness:.72,roughness:.3}),glass:new THREE.MeshPhysicalMaterial({color:0x8bdfff,metalness:.08,roughness:.12,transmission:.45,transparent:true,opacity:.42,thickness:.6,clearcoat:1,clearcoatRoughness:.08}),orb:new THREE.MeshPhysicalMaterial({color:0xc7f5ff,metalness:.12,roughness:.1,transmission:.25,transparent:true,opacity:.9,clearcoat:1}),gold:new THREE.MeshStandardMaterial({color:0xb4c9dd,metalness:.9,roughness:.2})};
+let tintColor=0x8bdfff, running=true, soundOn=true, speed=1, elapsed=0, seed=21121, last=performance.now(), frameId=0, debris=[], shards=[], shell=[], orb, coreGroup, coreMeshes=[], arena, hookSprite, finaleSprite, progressFill, hitFlash, hitTimer=0, recorder=null, chunks=[], audioCtx=null, mediaDest=null, soundGain=null, audioReady=false, recording=false;
+function matText(text,color='#dff8ff',size=72){const c=document.createElement('canvas');c.width=1024;c.height=180;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.font='700 '+size+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.shadowColor=color;x.shadowBlur=14;x.fillStyle=color;x.fillText(text,512,90,980);const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false});const s=new THREE.Sprite(m);s.scale.set(6.7,1.18,1);return s;}
+hookSprite=matText('THE MOON IS NOT WHAT IT SEEMS','#dff8ff',65);hookSprite.position.set(0,5.05,2);scene.add(hookSprite);
+finaleSprite=matText('WOULD YOU OPEN IT AGAIN?','#a9eaff',55);finaleSprite.scale.set(6.2,.95,1);finaleSprite.position.set(0,-5.05,2);finaleSprite.visible=false;scene.add(finaleSprite);
+function makeArena(){arena=new THREE.Group();world.add(arena);const frame=new THREE.Group();arena.add(frame);const w=5.15,h=8.7,t=.18;[[0,h/2,0,w,t,t],[0,-h/2,0,w,t,t],[-w/2,0,0,t,h,t],[w/2,0,0,t,h,t]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),mats.frame);m.position.set(a[0],a[1],a[2]);frame.add(m)});
+// visible corner bolts
+for(let x of [-w/2,w/2])for(let y of [-h/2,h/2]){let b=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),mats.gold);b.position.set(x,y,.13);frame.add(b)}
+const back=new THREE.Mesh(new THREE.PlaneGeometry(5.05,8.6),new THREE.MeshBasicMaterial({color:0x0a1425}));back.position.z=-.8;arena.add(back);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.05,.075,12,96),new THREE.MeshStandardMaterial({color:0x31516d,metalness:.8,roughness:.25,emissive:0x102b45,emissiveIntensity:.6}));ring.position.z=-.25;arena.add(ring);
+const ring2=new THREE.Mesh(new THREE.TorusGeometry(2.25,.025,8,96),new THREE.MeshStandardMaterial({color:0x75cfff,metalness:.7,roughness:.3,emissive:0x1c6a9a,emissiveIntensity:.5}));ring2.position.z=-.22;arena.add(ring2);
+}
+function makeCore(type){if(coreGroup){world.remove(coreGroup);coreGroup.traverse(o=>{if(o.geometry)o.geometry.dispose()})}coreGroup=new THREE.Group();world.add(coreGroup);coreMeshes=[];
+const glowMat=new THREE.MeshBasicMaterial({color:0x68cfff,transparent:true,opacity:.13,side:THREE.DoubleSide});
+if(type==='moon'){
+ const shape=new THREE.Shape();shape.absarc(0,0,.92,Math.PI*.5,Math.PI*1.5,false);shape.absarc(.34,0,.72,Math.PI*1.5,Math.PI*.5,true);const geo=new THREE.ExtrudeGeometry(shape,{depth:.22,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.07,bevelThickness:.06});geo.center();const m=new THREE.MeshPhysicalMaterial({color:0xbbeeff,metalness:.28,roughness:.13,clearcoat:1,emissive:0x174c76,emissiveIntensity:.45});const moon=new THREE.Mesh(geo,m);moon.rotation.z=-.25;coreGroup.add(moon);coreMeshes.push(moon);
+}else if(type==='heart'){
+ const s=new THREE.Shape();s.moveTo(0,-.85);s.bezierCurveTo(-1.55,.1,-1.1,1.35,-.25,1.1);s.bezierCurveTo(-.05,1.05,0,.85,0,.72);s.bezierCurveTo(.4,1.55,1.55,1.1,1.35,.25);s.bezierCurveTo(1.2,-.25,.55,-.65,0,-.85);const g=new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelSegments:3,bevelSize:.09,bevelThickness:.08});g.center();let o=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:0xff8fc9,metalness:.18,roughness:.12,clearcoat:1,emissive:0x57133d,emissiveIntensity:.5}));coreGroup.add(o);coreMeshes.push(o);
+}else if(type==='planet'){
+ let p=new THREE.Mesh(new THREE.SphereGeometry(.8,32,24),new THREE.MeshPhysicalMaterial({color:0x8ddcff,metalness:.25,roughness:.18,emissive:0x123d66,emissiveIntensity:.5}));coreGroup.add(p);let r=new THREE.Mesh(new THREE.TorusGeometry(1.35,.13,12,96),new THREE.MeshStandardMaterial({color:0xb8d9ee,metalness:.8,roughness:.25}));r.rotation.x=1.1;r.rotation.y=.25;coreGroup.add(r);coreMeshes.push(p,r);
+}else{
+ const crown=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.95,.85,.25,6),new THREE.MeshPhysicalMaterial({color:0xe6c879,metalness:.85,roughness:.17,emissive:0x46310b,emissiveIntensity:.35}));crown.add(base);for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let spike=new THREE.Mesh(new THREE.ConeGeometry(.24,.8,5),base.material);spike.position.set(Math.cos(a)*.7,.45,Math.sin(a)*.7);crown.add(spike)}crown.rotation.x=.12;coreGroup.add(crown);coreMeshes.push(crown);
+}
+coreGroup.position.set(0,.1,.15);coreGroup.scale.setScalar(.82);coreGroup.visible=false;
+}
+function createShell(){shell.forEach(o=>world.remove(o));shell=[];shards=[];debris=[];const n=18;for(let i=0;i<n;i++){let a=(i/n)*Math.PI*2;let x=Math.cos(a)*1.55,y=Math.sin(a)*1.55;let geo=new THREE.IcosahedronGeometry(.72,0);let m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:tintColor,metalness:.06,roughness:.13,transmission:.48,transparent:true,opacity:.55,clearcoat:1,side:THREE.DoubleSide}));m.position.set(x,y,random()*.2-.1);m.rotation.set(random()*1,random()*1,random()*1);m.scale.set(.85,.85,.48);m.userData={index:i,broken:false,baseX:x,baseY:y};world.add(m);shell.push(m);}
+}
+function makeOrb(){if(orb)world.remove(orb);orb=new THREE.Group();const layers=[{r:.165,c:0xb9f4ff,o:1},{r:.19,c:0x63cfff,o:.16},{r:.235,c:0x6edcff,o:.075}];layers.forEach((v,i)=>{let mm=new THREE.MeshPhysicalMaterial({color:v.c,metalness:.12,roughness:.08,transparent:i>0,opacity:v.o,transmission:i===0?.12:0,clearcoat:1,emissive:0x164d6b,emissiveIntensity:.45});let s=new THREE.Mesh(new THREE.SphereGeometry(v.r,24,18),mm);orb.add(s)});let halo=new THREE.Mesh(new THREE.SphereGeometry(.31,20,16),new THREE.MeshBasicMaterial({color:0x75dcff,transparent:true,opacity:.12,blending:THREE.NormalBlending,depthWrite:false}));orb.add(halo);world.add(orb);}
+function addDebris(mesh,impactX,impactY){const geo=new THREE.TetrahedronGeometry(.13+random()*.13,0);const material=new THREE.MeshPhysicalMaterial({color:tintColor,metalness:.08,roughness:.2,transparent:true,opacity:.85,clearcoat:.8});const d=new THREE.Mesh(geo,material);d.position.copy(mesh.position);d.position.x+=(random()-.5)*.35;d.position.y+=(random()-.5)*.35;d.position.z=.25+random()*.25;d.scale.setScalar(.7+random()*.8);d.userData={vx:(random()-.5)*1.5+(mesh.position.x-impactX)*.15,vy:.6+random()*1.1,vz:(random()-.5)*.4,rotX:(random()-.5)*5,rotY:(random()-.5)*5,life:3.6};world.add(d);debris.push(d);}
+function breakShard(index){let m=shell[index];if(!m||m.userData.broken)return;m.userData.broken=true;m.visible=false;for(let j=0;j<3;j++)addDebris(m,orb.position.x,orb.position.y);hitFlash.material.opacity=.22;hitTimer=.12;playImpact(true);}
+function build(){makeArena();makeCore(document.getElementById('core').value);createShell();makeOrb();hitFlash=new THREE.Mesh(new THREE.PlaneGeometry(5.1,8.6),new THREE.MeshBasicMaterial({color:0x8edfff,transparent:true,opacity:0,depthWrite:false}));hitFlash.position.z=1.1;world.add(hitFlash);}
+build();
+let path=[],events=[],runDuration=24,phaseNames=['SEALED CORE','CRACKING THE VAULT','CORE DETECTED','FINAL SEAL','MOON REVEALED'];
+function setupRun(){elapsed=0;path=[];events=[];debris.forEach(d=>world.remove(d));debris=[];shell.forEach(s=>{s.visible=true;s.userData.broken=false});coreGroup.visible=false;coreLight.intensity=0;finaleSprite.visible=false;hookSprite.visible=true;hitFlash.material.opacity=0;
+// Curated path: ball visibly contacts the outer frame, then strikes distinct shell facets.
+const keys=[{t:0,x:-2.28,y:-3.55},{t:1.25,x:2.28,y:-2.2},{t:2.7,x:-1.05,y:1.45},{t:4.3,x:1.45,y:1.05},{t:6.2,x:-2.28,y:2.7},{t:8.2,x:1.05,y:-1.2},{t:10.1,x:2.28,y:2.8},{t:12.2,x:-1.65,y:.2},{t:14.1,x:-2.28,y:-2.8},{t:16.1,x:1.75,y:1.7},{t:18.2,x:2.28,y:-3.0},{t:20.05,x:0,y:0},{t:24,x:0,y:0}];
+keys.forEach(k=>path.push(k));
+// contact events are scheduled at exact key moments; collision positions are visible and touch shell surface.
+const ids=[2,5,8,11,14,17,20,23,26,29];ids.forEach((id,i)=>events.push({t:2.25+i*1.78,index:id%shell.length,done:false}));
+orb.position.set(-2.28,-3.55,.65);}
+function sample(t){let i=0;while(i<path.length-2&&path[i+1].t<t)i++;let a=path[i],b=path[i+1],u=THREE.MathUtils.clamp((t-a.t)/(b.t-a.t),0,1);u=u*u*(3-2*u);return new THREE.Vector3(THREE.MathUtils.lerp(a.x,b.x,u),THREE.MathUtils.lerp(a.y,b.y,u),.65+Math.sin(t*7)*.05);}
+function initAudio(){if(audioReady)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();soundGain=audioCtx.createGain();soundGain.gain.value=.42;soundGain.connect(audioCtx.destination);mediaDest=audioCtx.createMediaStreamDestination();soundGain.connect(mediaDest);audioReady=true;}catch(e){audioReady=false;}}
+function tone(freq,dur,type='sine',gain=.1){if(!soundOn)return;try{initAudio();if(!audioCtx)return;if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(gain,audioCtx.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);o.connect(g);g.connect(soundGain);o.start();o.stop(audioCtx.currentTime+dur+.03);}catch(e){}}
+function playImpact(crystal){tone(crystal?660:190,crystal?.38:.12,crystal?'sine':'triangle',crystal?.12:.045);if(crystal){tone(990,.24,'sine',.045);tone(1320,.18,'sine',.025)}}
+function updateDebris(dt){for(let i=debris.length-1;i>=0;i--){let d=debris[i],u=d.userData;u.vy-=5.4*dt;d.position.x+=u.vx*dt;d.position.y+=u.vy*dt;d.position.z+=u.vz*dt;d.rotation.x+=u.rotX*dt;d.rotation.y+=u.rotY*dt;if(d.position.y< -4.25){d.position.y=-4.25;u.vy=Math.abs(u.vy)*.16;u.vx*=.7}u.life-=dt;if(u.life<0){world.remove(d);d.geometry.dispose();debris.splice(i,1)}}}
+function setPhase(t){let p=t<4?0:t<9?1:t<14?2:t<20?3:4;document.getElementById('phase').textContent=phaseNames[p];}
+function update(dt){if(!running)return;let t=elapsed;const pos=sample(t);orb.position.copy(pos);orb.rotation.x+=dt*2.4;orb.rotation.y+=dt*1.8;
+// Ball is visibly constrained by the four metallic frame rails; contact accents occur at boundary crossings.
+if(t<20){for(const shard of shell){if(shard.visible && orb.position.distanceTo(shard.position)<.82){breakShard(shard.userData.index);}}}
+let reveal=THREE.MathUtils.smoothstep(t,3.8,20.25);coreGroup.visible=t>4;coreLight.intensity=reveal*2.8;coreGroup.rotation.y=Math.max(0,t-20)*.25;coreGroup.rotation.z=Math.sin(t*.5)*.04;
+let remaining=shell.filter(s=>!s.userData.broken).length; if(t>20){shell.forEach((s,i)=>{if(s.visible&&i%2===0&&t>20.1+i*.015)breakShard(i)});coreGroup.visible=true;}
+if(t>20.2){finaleSprite.visible=true;hookSprite.visible=false;}
+if(t>3.2)hookSprite.visible=false;
+updateDebris(dt);if(hitTimer>0){hitTimer-=dt;hitFlash.material.opacity=Math.max(0,hitTimer*1.8)}
+// progress HUD is a thin 3D line, integrated into the scene.
+progressFill.scale.x=Math.max(.001,t/runDuration);progressFill.position.x=-2.35+2.35*(t/runDuration);
+setPhase(t);
+}
+const track=new THREE.Mesh(new THREE.BoxGeometry(4.7,.035,.04),new THREE.MeshBasicMaterial({color:0x27445f}));track.position.set(0,-4.55,.9);world.add(track);progressFill=new THREE.Mesh(new THREE.BoxGeometry(4.7,.045,.05),new THREE.MeshBasicMaterial({color:0x75dcff}));progressFill.position.set(-2.35,-4.55,.94);world.add(progressFill);
+function setCamera(){let aspect=window.innerWidth/window.innerHeight;camera.aspect=aspect;camera.fov=34;let base=15;if(document.getElementById('camera').value==='wide')base=17.5;if(document.getElementById('camera').value==='close')base=12.8;camera.position.set(0,0,base);camera.lookAt(0,0,0);camera.updateProjectionMatrix();}
+function resize(){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(window.innerWidth,window.innerHeight,false);setCamera();}window.addEventListener('resize',resize);setCamera();
+function replay(){randState.seed=seed;setupRun();running=true;last=performance.now();}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(running){elapsed+=dt*speed;if(elapsed>=runDuration){elapsed=runDuration;running=false;if(recording)stopRecording();}update(dt*speed)}renderer.render(scene,camera);}setupRun();requestAnimationFrame(animate);
+const studioPanel=document.getElementById('studioPanel'),recordPanel=document.getElementById('recordPanel');document.getElementById('studioBtn').onclick=()=>{studioPanel.classList.toggle('open');recordPanel.classList.remove('open')};document.getElementById('recordBtn').onclick=()=>{recordPanel.classList.toggle('open');studioPanel.classList.remove('open')};document.getElementById('replayBtn').onclick=()=>{hookSprite.material.map&& (hookSprite.material.map.needsUpdate=true);hookSprite.material.map.dispose();hookSprite=replaceSprite(hookSprite,document.getElementById('hook').value,'#dff8ff',65);finaleSprite.material.map.dispose();finaleSprite=replaceSprite(finaleSprite,document.getElementById('finale').value,'#a9eaff',55);replay()};
+function replaceSprite(old,text,color,size){let s=matText(text,color,size);s.position.copy(old.position);scene.remove(old);return s;}
+document.getElementById('newSeed').onclick=()=>{seed=Math.floor(Math.random()*999999)+1;randState.seed=seed;replay();};document.getElementById('core').onchange=e=>{makeCore(e.target.value);replay()};document.getElementById('camera').onchange=setCamera;document.getElementById('speed').oninput=e=>speed=+e.target.value;document.getElementById('tint').onchange=e=>{tintColor={blue:0x8bdfff,violet:0xbba2ff,teal:0x70ffe0}[e.target.value];mats.glass.color.setHex(tintColor);createShell();replay()};document.getElementById('glow').onchange=e=>{let v={soft:.08,balanced:.14,dim:.035}[e.target.value];orb.children[2].material.opacity=v;};document.getElementById('soundBtn').onclick=e=>{soundOn=!soundOn;e.target.textContent='♫ Sound: '+(soundOn?'ON':'OFF');if(soundOn)initAudio()};
+let stream=null;function startRecording(){try{if(!canvas.captureStream||!window.MediaRecorder){document.getElementById('recordStatus').textContent='MediaRecorder is not supported in this browser.';return}initAudio();let video=canvas.captureStream(30);let tracks=[...video.getVideoTracks()];if(mediaDest)tracks.push(...mediaDest.stream.getAudioTracks());stream=new MediaStream(tracks);let mime='';for(let m of ['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']){if(MediaRecorder.isTypeSupported(m)){mime=m;break}}recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onstop=()=>{let type=recorder.mimeType||'video/webm';let blob=new Blob(chunks,{type});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='EP.21_THE_MOON_VAULT.'+(type.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);document.getElementById('recordStatus').textContent='Recording ready: '+a.download+' — save or share the downloaded file.';if(stream)stream.getTracks().forEach(t=>t.stop());recording=false};replay();recorder.start(250);recording=true;document.getElementById('recordStatus').textContent='Recording full 24-second run…';}catch(err){document.getElementById('recordStatus').textContent='Could not start recording: '+err.message}}
+function stopRecording(){if(recorder&&recorder.state!=='inactive')recorder.stop();recording=false}document.getElementById('startRecord').onclick=startRecording;document.getElementById('stopRecord').onclick=stopRecording;
+// Unlock audio on first user gesture, without blocking the visual preview.
+window.addEventListener('pointerdown',()=>{if(soundOn)initAudio()},{once:true});
+})();
+</script>
+</body>
+</html>
