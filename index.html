@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en"><head><style>@layer robin-canvas-defaults{:where(canvas,button,button *,[role="button"],[role="button"] *,[role="slider"],[role="slider"] *,[role="switch"],[role="switch"] *,[role="tab"],[role="tab"] *,input[type="button"],input[type="submit"],input[type="reset"]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}:where(button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"]){touch-action:manipulation}input:not([type="button"]):not([type="submit"]):not([type="reset"]),textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable]:not([contenteditable="false"]) *{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}}</style><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null)return;
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>PHYSICS ARCHIVE · EP.14–24</title>
+  <style>
+    :root {
+      --bg-canvas: #0A0A0B;
+      --bg-card: #111113;
+      --bg-press: #17171A;
+      --bg-inset: #0D0D0F;
+      --line-hair: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #F2F2F4;
+      --text-secondary: #8A8A93;
+      --text-tertiary: #57575E;
+      --accent-brass: #D4B475;
+      --accent-brass-dim: rgba(212, 180, 117, 0.12);
+      --accent-brass-line: rgba(212, 180, 117, 0.36);
+      --status-emerald: #58B88A;
+      --status-emerald-dim: rgba(88, 184, 138, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Inter, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Layout Shell */
+    .shell {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding-left: calc(16px + env(safe-area-inset-left, 0px));
+      padding-right: calc(16px + env(safe-area-inset-right, 0px));
+      padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Sticky Film-Slate Header */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(10, 10, 11, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      margin: 0 -16px 16px -16px;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px 16px;
+      border-bottom: 1px solid var(--line-hair);
+    }
+
+    .slate-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .slate-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slate-kicker {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .slate-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .slate-telemetry {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .published-counter {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent-brass);
+    }
+
+    .spec-line {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+    }
+
+    /* Search & Sort Strip */
+    .control-strip {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 13px;
+      height: 13px;
+      stroke: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 34px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 6px;
+      padding: 0 10px 0 30px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .search-input:focus {
+      border-color: var(--line-strong);
+    }
+
+    .sort-btn {
+      height: 34px;
+      padding: 0 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .sort-btn:active {
+      background: var(--bg-press);
+      color: var(--text-primary);
+    }
+
+    /* Segmented Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-tab {
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      background: transparent;
+      border: 1px solid var(--line-hair);
+      border-radius: 4px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .filter-tab.active {
+      background: var(--accent-brass-dim);
+      border-color: var(--accent-brass-line);
+      color: var(--accent-brass);
+    }
+
+    /* Episode Feed */
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ep-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+
+    .ep-card[data-status="PUBLISHED"] {
+      border-color: rgba(212, 180, 117, 0.24);
+    }
+
+    .ep-main {
+      display: flex;
+      align-items: stretch;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    /* 52x84 (9:16) Procedural Blueprint Frame */
+    .blueprint-frame {
+      width: 52px;
+      height: 84px;
+      flex-shrink: 0;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-hair);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .blueprint-frame svg {
+      width: 52px;
+      height: 84px;
+      display: block;
+    }
+
+    /* Episode Info Column */
+    .ep-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ep-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .ep-id-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .file-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-tertiary);
+      flex-shrink: 0;
+    }
+
+    .file-dot.found {
+      background: var(--status-emerald);
+    }
+
+    .file-dot.missing {
+      background: var(--accent-brass);
+    }
+
+    .ep-code {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .ep-series {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    /* Production Status Toggle */
+    .status-toggle {
+      appearance: none;
+      height: 22px;
+      padding: 0 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-hair);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .status-toggle[data-state="RENDERED"] {
+      color: var(--status-emerald);
+      background: var(--status-emerald-dim);
+      border-color: rgba(88, 184, 138, 0.30);
+    }
+
+    .status-toggle[data-state="PUBLISHED"] {
+      color: var(--accent-brass);
+      background: var(--accent-brass-dim);
+      border-color: var(--accent-brass-line);
+    }
+
+    .ep-launch-trigger {
+      cursor: pointer;
+      padding: 2px 0 6px 0;
+    }
+
+    .ep-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      line-height: 1.25;
+    }
+
+    .ep-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Card Action Row */
+    .ep-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line-hair);
+    }
+
+    .btn-open {
+      appearance: none;
+      flex: 1;
+      height: 30px;
+      background: var(--accent-brass-dim);
+      border: 1px solid var(--accent-brass-line);
+      border-radius: 5px;
+      color: var(--accent-brass);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background-color 0.12s ease;
+    }
+
+    .btn-open:active {
+      background: rgba(212, 180, 117, 0.22);
+    }
+
+    .btn-drawer {
+      appearance: none;
+      height: 30px;
+      padding: 0 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-hair);
+      border-radius: 5px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-drawer.open {
+      color: var(--text-primary);
+      border-color: var(--line-strong);
+      background: var(--bg-press);
+    }
+
+    /* Expandable Copy & Info Drawer */
+    .ep-drawer {
+      display: none;
+      background: var(--bg-inset);
+      border-top: 1px solid var(--line-hair);
+      padding: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ep-drawer.open {
+      display: flex;
+    }
+
+    .drawer-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .drawer-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .drawer-text {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 5px;
+      padding: 8px 9px;
+      word-break: break-word;
+    }
+
+    .drawer-path {
+      font-size: 10.5px;
+      color: var(--text-tertiary);
+    }
+
+    .drawer-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-copy {
+      appearance: none;
+      height: 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-copy:active {
+      background: var(--bg-press);
+    }
+
+    /* Compact Fixed Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(10, 10, 11, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line-hair);
+      padding: 10px calc(16px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    }
+
+    .dock-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .dock-btn {
+      appearance: none;
+      height: 38px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .dock-btn:active {
+      background: var(--bg-press);
+    }
+
+    .dock-btn.primary {
+      background: var(--accent-brass-dim);
+      border-color: var(--accent-brass-line);
+      color: var(--accent-brass);
+    }
+
+    /* Path Config Modal Sheet */
+    .sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--line-strong);
+      border-radius: 14px 14px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)) 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-hair);
+    }
+
+    .sheet-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .sheet-close {
+      appearance: none;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-hair);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .seg-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-option {
+      appearance: none;
+      height: 34px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-hair);
+      border-radius: 5px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .seg-option.active {
+      background: var(--accent-brass-dim);
+      border-color: var(--accent-brass-line);
+      color: var(--accent-brass);
+    }
+
+    .verify-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line-hair);
+      border-radius: 6px;
+      padding: 10px;
+    }
+
+    .verify-status {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .btn-verify {
+      appearance: none;
+      height: 32px;
+      padding: 0 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 36px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-hair);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+    }
+
+    /* Subtle Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(10px);
+      background: #1B1B1F;
+      border: 1px solid var(--line-strong);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Sticky Film-Slate Header -->
+    <header class="top-bar">
+      <div class="slate-header">
+        <div class="slate-title-group">
+          <span class="slate-kicker">3D Physics Studio · Archive</span>
+          <h1 class="slate-title">Production Reel · EP.14–24</h1>
+        </div>
+        <div class="slate-telemetry">
+          <span id="published-counter" class="published-counter mono">PUBLISHED 0 / 11</span>
+          <span class="spec-line mono">9:16 · 440HZ · 60FPS</span>
+        </div>
+      </div>
+
+      <div class="control-strip">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+          </svg>
+          <input id="search-input" type="search" class="search-input" placeholder="Filter by title, mechanism, or EP..." autocomplete="off">
+        </div>
+        <button id="btn-sort" type="button" class="sort-btn mono">24 → 14</button>
+      </div>
+
+      <nav class="filter-bar" aria-label="Series Filter">
+        <button type="button" class="filter-tab active" data-filter="all">All (11)</button>
+        <button type="button" class="filter-tab" data-filter="v2">Intuitive v2 (5)</button>
+        <button type="button" class="filter-tab" data-filter="psych">Psychology (2)</button>
+        <button type="button" class="filter-tab" data-filter="classic">Classic (4)</button>
+      </nav>
+    </header>
+
+    <!-- Episode List -->
+    <main id="episode-feed" class="feed"><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep24_layered_glass_drop.html" aria-label="Open EP.24"><svg viewBox="0 0 52 84"><line x1="10" y1="8" x2="10" y2="76" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="42" y1="8" x2="42" y2="76" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="10" y1="20" x2="21" y2="20" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="31" y1="20" x2="42" y2="20" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="10" y1="33" x2="22" y2="33" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="30" y1="33" x2="42" y2="33" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="10" y1="46" x2="42" y2="46" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><rect x="10" y="57" width="32" height="3" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><rect x="10" y="69" width="32" height="5" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><line x1="26" y1="10" x2="26" y2="41" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 2"></line><circle cx="26" cy="42" r="2.6" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.24</span><span class="ep-series">Intuitive v2</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="24">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep24_layered_glass_drop.html"><h2 class="ep-title">Layered Glass Drop</h2><p class="ep-desc">16 progressive slabs (10–40mm) · 0mm contact fracture · heavy shard gravity</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep24_layered_glass_drop.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="24">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep24_layered_glass_drop.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">16 Glass Floors Getting Thicker Every Drop (10mm to 40mm)</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">16 layers of glass getting thicker every drop—wait for the 40mm Armored Vault Glass at the bottom. Sound on 🎧 #physicssimulation #oddlysatisfying #3danimation #asmrsounds #satisfyingvideo</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="24">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="24">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep23_tethered_wrecking_ball.html" aria-label="Open EP.23"><svg viewBox="0 0 52 84"><line x1="8" y1="12" x2="44" y2="12" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><rect x="22" y="9" width="8" height="6" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><polyline points="8,24 14,24 14,30 8,30" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="44,24 38,24 38,30 44,30" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="8,42 14,42 14,48 8,48" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="44,42 38,42 38,48 44,48" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><line x1="26" y1="15" x2="35" y2="45" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><path d="M 16 45 Q 26 52 35 45" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 2"></path><circle cx="35" cy="45" r="2.8" fill="#D4B475"></circle><polygon points="26,62 32,68 26,74 20,68" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polygon></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.23</span><span class="ep-series">Intuitive v2</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="23">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep23_tethered_wrecking_ball.html"><h2 class="ep-title">Tethered Wrecking Ball</h2><p class="ep-desc">Winch gantry · 16-link steel chain · two 1mm grazes over diamond keystone</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep23_tethered_wrecking_ball.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="23">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep23_tethered_wrecking_ball.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">16-Link Wrecking Ball vs. The Final Diamond Keystone</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">A winch chain dropping floor by floor—then two 1mm grazes right over the diamond keystone before the final swing. Sound on 🎧 #wreckingball #physicssimulation #oddlysatisfying #3dphysics #soundon</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="23">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="23">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep22_gravity_tower_collapse.html" aria-label="Open EP.22"><svg viewBox="0 0 52 84"><line x1="11" y1="10" x2="11" y2="74" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="41" y1="10" x2="41" y2="74" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="8" y1="74" x2="44" y2="74" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><rect x="16" y="24" width="20" height="5" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><rect x="16" y="31" width="20" height="5" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><rect x="16" y="38" width="20" height="5" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><polygon points="18,22 21,16 26,20 31,16 34,22" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polygon><line x1="26" y1="47" x2="26" y2="62" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><polyline points="23,59 26,62 29,59" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="17,70 17,74 35,74 35,70" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.22</span><span class="ep-series">Intuitive v2</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="22">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep22_gravity_tower_collapse.html"><h2 class="ep-title">Gravity Tower Collapse</h2><p class="ep-desc">18 stacked crystal slabs · base knockouts · real gravity crown socket lock</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep22_gravity_tower_collapse.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="22">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep22_gravity_tower_collapse.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">Dropping an 18-Layer Crystal Tower Floor by Floor</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">Smash the bottom crystal and the entire 18-layer tower drops with real gravity. Wait for the crown to lock into the floor socket 🎧 #gravityphysics #oddlysatisfying #physicssimulation #3danimation #asmr</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="22">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="22">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep21_hydraulic_crush_escape.html" aria-label="Open EP.21"><svg viewBox="0 0 52 84"><line x1="8" y1="14" x2="44" y2="14" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="8" y1="70" x2="44" y2="70" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="6" y1="30" x2="16" y2="30" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="6" y1="54" x2="16" y2="54" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><rect x="16" y="18" width="3" height="48" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><line x1="36" y1="30" x2="46" y2="30" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="36" y1="54" x2="46" y2="54" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><rect x="33" y="18" width="3" height="48" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><polygon points="26,24 29,27 26,30 23,27" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polygon><polygon points="26,54 29,57 26,60 23,57" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polygon><circle cx="26" cy="42" r="2.6" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.21</span><span class="ep-series">Intuitive v2</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="21">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep21_hydraulic_crush_escape.html"><h2 class="ep-title">Hydraulic Crush Escape</h2><p class="ep-desc">Closing steel hydraulic walls (54.0mm → 1.2mm) · 16 crystal override locks</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep21_hydraulic_crush_escape.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="21">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep21_hydraulic_crush_escape.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">Escaping a Hydraulic Press With 1.2mm Left</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">16 crystal locks to break before the hydraulic walls crush it flat. The last lock snapped with 1.2mm left. Did your heart stop? 👇 #hydraulicpress #physicssimulation #satisfyingvideo #3danimation #tense</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="21">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="21">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep20_crystal_core_reveal.html" aria-label="Open EP.20"><svg viewBox="0 0 52 84"><circle cx="26" cy="42" r="19" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></circle><circle cx="26" cy="42" r="16" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2"></circle><polygon points="26,30 36,36 36,48 26,54 16,48 16,36" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polygon><polygon points="26,35 31,42 26,49 21,42" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polygon><polyline points="14,31 21,36 12,48" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="14" cy="31" r="2.2" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.20</span><span class="ep-series">Intuitive v2</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="20">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep20_crystal_core_reveal.html"><h2 class="ep-title">Crystal Core Reveal</h2><p class="ep-desc">Containment ring · 54 hex shell tiles · 0mm direct hits · hidden 3D core</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep20_crystal_core_reveal.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="20">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep20_crystal_core_reveal.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">Shattering 54 Crystal Tiles to Reveal the Core</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">Direct hits only—watch the shards drop until the hidden core shows through. At what second did you guess what was inside? 👇 #crystalreveal #physicssimulation #oddlysatisfying #3dphysics #soundon</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="20">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="20">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep19_one_millimeter_gauntlet.html" aria-label="Open EP.19"><svg viewBox="0 0 52 84"><line x1="12" y1="8" x2="12" y2="76" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="40" y1="8" x2="40" y2="76" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="12" y1="22" x2="23" y2="22" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="29" y1="22" x2="40" y2="22" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="12" y1="36" x2="23" y2="36" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="29" y1="36" x2="40" y2="36" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="12" y1="50" x2="23" y2="50" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="29" y1="50" x2="40" y2="50" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="12" y1="64" x2="23" y2="64" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="29" y1="64" x2="40" y2="64" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="26" y1="10" x2="26" y2="74" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><circle cx="26" cy="43" r="2.4" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.19</span><span class="ep-series">Psychology</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="19">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep19_one_millimeter_gauntlet.html"><h2 class="ep-title">The 1-Millimeter Gauntlet</h2><p class="ep-desc">48 interleaved mechanical traps · 0.5–1.0mm clearance · zero collisions</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep19_one_millimeter_gauntlet.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="19">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep19_one_millimeter_gauntlet.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">Clearing 48 Mechanical Traps by 0.5 Millimeters</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">48 traps. Zero collisions. Down to a 0.5mm gap in Overdrive—watch the spinning blades closely, not a single scratch. #nearmiss #physicssimulation #oddlysatisfying #3danimation #satisfying</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="19">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="19">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep18_last_stubborn_pixel.html" aria-label="Open EP.18"><svg viewBox="0 0 52 84"><rect x="10" y="24" width="32" height="36" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><rect x="33" y="27" width="6" height="6" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><path d="M 14 54 Q 30 42 30 28" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 2"></path><path d="M 16 32 Q 28 38 39 38" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 2"></path><line x1="18" y1="48" x2="32" y2="34" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><circle cx="24" cy="42" r="2.4" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.18</span><span class="ep-series">Psychology</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="18">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep18_last_stubborn_pixel.html"><h2 class="ep-title">The Last Stubborn Pixel</h2><p class="ep-desc">81 crystal blocks · isolated corner survivor · 3 deterministic 1mm near-misses</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep18_last_stubborn_pixel.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="18">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep18_last_stubborn_pixel.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">That Last Corner Block Tested My Patience</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">80 crystal blocks gone, and that ONE corner block dodged it three times by a millimeter. Tell me you weren't yelling at the screen 😂 #oddlysatisfying #physicssimulation #mildlyinfuriating #satisfying #3danimation</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="18">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="18">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep17_shattering_glass_bridge.html" aria-label="Open EP.17"><svg viewBox="0 0 52 84"><line x1="18" y1="12" x2="18" y2="72" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 3"></line><line x1="34" y1="12" x2="34" y2="72" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 3"></line><line x1="10" y1="24" x2="22" y2="24" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="30" y1="36" x2="42" y2="36" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="10" y1="48" x2="22" y2="48" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><line x1="28" y1="60" x2="42" y2="60" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><polyline points="16,20 35,33 17,45 34,57" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="34" cy="57" r="2.4" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.17</span><span class="ep-series">Classic</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="17">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep17_shattering_glass_bridge.html"><h2 class="ep-title">Shattering Glass Bridge</h2><p class="ep-desc">56 fragile glass tiles · moving platforms · 0.09s synchronized laser gates</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep17_shattering_glass_bridge.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="17">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep17_shattering_glass_bridge.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">56 Shattering Glass Tiles — 0.09s Laser Timing</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">56 fragile glass tiles, moving platforms, and laser gates opening 0.09s before impact. Be honest—which phase made you flinch? 👇 #glassbridge #physicssimulation #satisfyingvideos #3danimation #asmr</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="17">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="17">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep16_escalation_chaos.html" aria-label="Open EP.16"><svg viewBox="0 0 52 84"><rect x="10" y="16" width="32" height="52" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><line x1="26" y1="22" x2="26" y2="34" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></line><polyline points="18,46 26,34 34,46" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="14,60 18,46 22,60" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="30,60 34,46 38,60" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="26" cy="34" r="2.2" fill="#D4B475"></circle><circle cx="18" cy="46" r="2.0" fill="#D4B475"></circle><circle cx="34" cy="46" r="2.0" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.16</span><span class="ep-series">Classic</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="16">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep16_escalation_chaos.html"><h2 class="ep-title">Escalation Chaos</h2><p class="ep-desc">Exponential prism split (1 → 32 orbs) · progressive chamber shatter</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep16_escalation_chaos.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="16">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep16_escalation_chaos.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">1 Ball Splits Into 32 Until the Chamber Shatters</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">Started with 1 quiet bounce. Ended with 32 orbs shattering the entire crystal chamber. Sound on for the buildup 🎧 #oddlysatisfying #physicssimulation #crystalasmr #3drender #soundon</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="16">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="16">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep15_territory_clash.html" aria-label="Open EP.15"><svg viewBox="0 0 52 84"><rect x="10" y="20" width="32" height="44" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></rect><polyline points="10,48 22,44 30,38 42,34" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="19" cy="31" r="2.6" fill="#D4B475"></circle><circle cx="33" cy="53" r="2.6" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.15</span><span class="ep-series">Classic</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="15">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep15_territory_clash.html"><h2 class="ep-title">Territory Clash</h2><p class="ep-desc">2-ball opposing duel · contested grid · final 8-second Overdrive swing</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep15_territory_clash.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="15">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep15_territory_clash.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">Pick a Color Before It Starts (Wait for Overdrive)</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">Pick a color before the first bounce. Those last 8 seconds in Overdrive completely flipped the board—did yours win? 👇 #territoryclash #physicssimulation #satisfying #3danimation #pickacolor</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="15">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="15">Copy YT Title</button></div></div></article><article class="ep-card" data-status="QUEUED"><div class="ep-main"><div class="blueprint-frame" data-action="launch" data-url="./ep14_rotating_rings.html" aria-label="Open EP.14"><svg viewBox="0 0 52 84"><path d="M 33 42 A 7 7 0 1 1 26 35" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><path d="M 26 30 A 12 12 0 1 1 14 42" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><path d="M 43 42 A 17 17 0 1 1 34 27" stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><polyline points="26,42 32,34 39,24" stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="39" cy="24" r="2.4" fill="#D4B475"></circle></svg></div><div class="ep-body"><div><div class="ep-top-meta"><div class="ep-id-row"><span class="file-dot " title="File availability"></span><span class="ep-code mono">EP.14</span><span class="ep-series">Classic</span></div><button type="button" class="status-toggle" data-state="QUEUED" data-action="cycle-status" data-ep="14">QUEUED</button></div><div class="ep-launch-trigger" data-action="launch" data-url="./ep14_rotating_rings.html"><h2 class="ep-title">Escape the Rotating Rings</h2><p class="ep-desc">10 concentric rotating rings · progressive orb growth · narrow exit alignment</p></div></div><div class="ep-actions"><button type="button" class="btn-open" data-action="launch" data-url="./ep14_rotating_rings.html"><span>Open</span></button><button type="button" class="btn-drawer " data-action="toggle-drawer" data-ep="14">Copy &amp; Info</button></div></div></div><div class="ep-drawer "><div class="drawer-block"><span class="drawer-label">Target Path</span><div class="drawer-path mono">./ep14_rotating_rings.html</div></div><div class="drawer-block"><span class="drawer-label">YouTube Shorts Title</span><div class="drawer-text">It Grows Every Bounce… Can It Escape All 10 Rings?</div></div><div class="drawer-block"><span class="drawer-label">Social Caption &amp; Hashtags</span><div class="drawer-text">Every bounce makes it bigger, and the exit keeps spinning away. Watch how tight ring #10 gets. 🎧 #physicssimulation #oddlysatisfying #3danimation #asmrsounds #satisfyingvideo</div></div><div class="drawer-btn-row"><button type="button" class="btn-copy" data-action="copy-caption" data-ep="14">Copy Caption</button><button type="button" class="btn-copy" data-action="copy-yt" data-ep="14">Copy YT Title</button></div></div></article></main>
+  </div>
+
+  <!-- Compact Fixed Bottom Dock -->
+  <footer class="bottom-dock">
+    <div class="dock-inner">
+      <button id="btn-open-config" type="button" class="dock-btn">
+        <span>Path Config</span>
+      </button>
+      <button id="btn-save-html" type="button" class="dock-btn primary">
+        <span>Save index.html</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Path Config & Server Verification Sheet -->
+  <div id="config-sheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Path Configuration">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <span class="sheet-title">Repository Path Config</span>
+        <button id="btn-close-config" type="button" class="sheet-close">Done</button>
+      </div>
+
+      <div class="drawer-block">
+        <span class="drawer-label">Directory Base</span>
+        <div class="seg-pair">
+          <button type="button" class="seg-option active" data-prefix="./">./ (Root)</button>
+          <button type="button" class="seg-option" data-prefix="./episodes/">./episodes/</button>
+        </div>
+        <input id="input-custom-prefix" type="text" class="search-input mono" style="padding-left:10px;margin-top:6px;" placeholder="Custom base path (e.g. ./v2/)">
+      </div>
+
+      <div class="drawer-block">
+        <span class="drawer-label">Filename Format</span>
+        <div class="seg-pair">
+          <button type="button" class="seg-option mono active" data-namemode="full">ep24_layered_glass_drop.html</button>
+          <button type="button" class="seg-option mono" data-namemode="short">ep24.html</button>
+        </div>
+      </div>
+
+      <div class="verify-row">
+        <div id="verify-summary" class="verify-status">
+          Check which HTML files exist on the active GitHub Pages path.
+        </div>
+        <button id="btn-verify-files" type="button" class="btn-verify">Verify Files</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var EPISODES = [
+        {
+          num: 24,
+          code: 'EP.24',
+          title: 'Layered Glass Drop',
+          series: 'Intuitive v2',
+          category: 'v2',
+          desc: '16 progressive slabs (10–40mm) · 0mm contact fracture · heavy shard gravity',
+          fullFile: 'ep24_layered_glass_drop.html',
+          shortFile: 'ep24.html',
+          caption: '16 layers of glass getting thicker every drop—wait for the 40mm Armored Vault Glass at the bottom. Sound on 🎧 #physicssimulation #oddlysatisfying #3danimation #asmrsounds #satisfyingvideo',
+          ytTitle: '16 Glass Floors Getting Thicker Every Drop (10mm to 40mm)'
+        },
+        {
+          num: 23,
+          code: 'EP.23',
+          title: 'Tethered Wrecking Ball',
+          series: 'Intuitive v2',
+          category: 'v2',
+          desc: 'Winch gantry · 16-link steel chain · two 1mm grazes over diamond keystone',
+          fullFile: 'ep23_tethered_wrecking_ball.html',
+          shortFile: 'ep23.html',
+          caption: 'A winch chain dropping floor by floor—then two 1mm grazes right over the diamond keystone before the final swing. Sound on 🎧 #wreckingball #physicssimulation #oddlysatisfying #3dphysics #soundon',
+          ytTitle: '16-Link Wrecking Ball vs. The Final Diamond Keystone'
+        },
+        {
+          num: 22,
+          code: 'EP.22',
+          title: 'Gravity Tower Collapse',
+          series: 'Intuitive v2',
+          category: 'v2',
+          desc: '18 stacked crystal slabs · base knockouts · real gravity crown socket lock',
+          fullFile: 'ep22_gravity_tower_collapse.html',
+          shortFile: 'ep22.html',
+          caption: 'Smash the bottom crystal and the entire 18-layer tower drops with real gravity. Wait for the crown to lock into the floor socket 🎧 #gravityphysics #oddlysatisfying #physicssimulation #3danimation #asmr',
+          ytTitle: 'Dropping an 18-Layer Crystal Tower Floor by Floor'
+        },
+        {
+          num: 21,
+          code: 'EP.21',
+          title: 'Hydraulic Crush Escape',
+          series: 'Intuitive v2',
+          category: 'v2',
+          desc: 'Closing steel hydraulic walls (54.0mm → 1.2mm) · 16 crystal override locks',
+          fullFile: 'ep21_hydraulic_crush_escape.html',
+          shortFile: 'ep21.html',
+          caption: '16 crystal locks to break before the hydraulic walls crush it flat. The last lock snapped with 1.2mm left. Did your heart stop? 👇 #hydraulicpress #physicssimulation #satisfyingvideo #3danimation #tense',
+          ytTitle: 'Escaping a Hydraulic Press With 1.2mm Left'
+        },
+        {
+          num: 20,
+          code: 'EP.20',
+          title: 'Crystal Core Reveal',
+          series: 'Intuitive v2',
+          category: 'v2',
+          desc: 'Containment ring · 54 hex shell tiles · 0mm direct hits · hidden 3D core',
+          fullFile: 'ep20_crystal_core_reveal.html',
+          shortFile: 'ep20.html',
+          caption: 'Direct hits only—watch the shards drop until the hidden core shows through. At what second did you guess what was inside? 👇 #crystalreveal #physicssimulation #oddlysatisfying #3dphysics #soundon',
+          ytTitle: 'Shattering 54 Crystal Tiles to Reveal the Core'
+        },
+        {
+          num: 19,
+          code: 'EP.19',
+          title: 'The 1-Millimeter Gauntlet',
+          series: 'Psychology',
+          category: 'psych',
+          desc: '48 interleaved mechanical traps · 0.5–1.0mm clearance · zero collisions',
+          fullFile: 'ep19_one_millimeter_gauntlet.html',
+          shortFile: 'ep19.html',
+          caption: '48 traps. Zero collisions. Down to a 0.5mm gap in Overdrive—watch the spinning blades closely, not a single scratch. #nearmiss #physicssimulation #oddlysatisfying #3danimation #satisfying',
+          ytTitle: 'Clearing 48 Mechanical Traps by 0.5 Millimeters'
+        },
+        {
+          num: 18,
+          code: 'EP.18',
+          title: 'The Last Stubborn Pixel',
+          series: 'Psychology',
+          category: 'psych',
+          desc: '81 crystal blocks · isolated corner survivor · 3 deterministic 1mm near-misses',
+          fullFile: 'ep18_last_stubborn_pixel.html',
+          shortFile: 'ep18.html',
+          caption: '80 crystal blocks gone, and that ONE corner block dodged it three times by a millimeter. Tell me you weren\'t yelling at the screen 😂 #oddlysatisfying #physicssimulation #mildlyinfuriating #satisfying #3danimation',
+          ytTitle: 'That Last Corner Block Tested My Patience'
+        },
+        {
+          num: 17,
+          code: 'EP.17',
+          title: 'Shattering Glass Bridge',
+          series: 'Classic',
+          category: 'classic',
+          desc: '56 fragile glass tiles · moving platforms · 0.09s synchronized laser gates',
+          fullFile: 'ep17_shattering_glass_bridge.html',
+          shortFile: 'ep17.html',
+          caption: '56 fragile glass tiles, moving platforms, and laser gates opening 0.09s before impact. Be honest—which phase made you flinch? 👇 #glassbridge #physicssimulation #satisfyingvideos #3danimation #asmr',
+          ytTitle: '56 Shattering Glass Tiles — 0.09s Laser Timing'
+        },
+        {
+          num: 16,
+          code: 'EP.16',
+          title: 'Escalation Chaos',
+          series: 'Classic',
+          category: 'classic',
+          desc: 'Exponential prism split (1 → 32 orbs) · progressive chamber shatter',
+          fullFile: 'ep16_escalation_chaos.html',
+          shortFile: 'ep16.html',
+          caption: 'Started with 1 quiet bounce. Ended with 32 orbs shattering the entire crystal chamber. Sound on for the buildup 🎧 #oddlysatisfying #physicssimulation #crystalasmr #3drender #soundon',
+          ytTitle: '1 Ball Splits Into 32 Until the Chamber Shatters'
+        },
+        {
+          num: 15,
+          code: 'EP.15',
+          title: 'Territory Clash',
+          series: 'Classic',
+          category: 'classic',
+          desc: '2-ball opposing duel · contested grid · final 8-second Overdrive swing',
+          fullFile: 'ep15_territory_clash.html',
+          shortFile: 'ep15.html',
+          caption: 'Pick a color before the first bounce. Those last 8 seconds in Overdrive completely flipped the board—did yours win? 👇 #territoryclash #physicssimulation #satisfying #3danimation #pickacolor',
+          ytTitle: 'Pick a Color Before It Starts (Wait for Overdrive)'
+        },
+        {
+          num: 14,
+          code: 'EP.14',
+          title: 'Escape the Rotating Rings',
+          series: 'Classic',
+          category: 'classic',
+          desc: '10 concentric rotating rings · progressive orb growth · narrow exit alignment',
+          fullFile: 'ep14_rotating_rings.html',
+          shortFile: 'ep14.html',
+          caption: 'Every bounce makes it bigger, and the exit keeps spinning away. Watch how tight ring #10 gets. 🎧 #physicssimulation #oddlysatisfying #3danimation #asmrsounds #satisfyingvideo',
+          ytTitle: 'It Grows Every Bounce… Can It Escape All 10 Rings?'
+        }
+      ];
+
+      // Bespoke 52x84 (9:16) Procedural Architectural Wireframe Blueprints (1px strokes)
+      function getBlueprintSvg(num) {
+        var s = 'stroke="#8A8A93" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+        var b = 'stroke="#D4B475" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+        var f = 'fill="#D4B475"';
+
+        switch (num) {
+          case 24: // Layered Glass Drop: vertical shaft, 5 horizontal layers (top broken, bottom thick vault), vertical trajectory
+            return '<svg viewBox="0 0 52 84">' +
+              '<line x1="10" y1="8" x2="10" y2="76" ' + s + '/>' +
+              '<line x1="42" y1="8" x2="42" y2="76" ' + s + '/>' +
+              // Top 2 fractured layers
+              '<line x1="10" y1="20" x2="21" y2="20" ' + s + '/><line x1="31" y1="20" x2="42" y2="20" ' + s + '/>' +
+              '<line x1="10" y1="33" x2="22" y2="33" ' + s + '/><line x1="30" y1="33" x2="42" y2="33" ' + s + '/>' +
+              // Lower intact layers
+              '<line x1="10" y1="46" x2="42" y2="46" ' + s + '/>' +
+              '<rect x="10" y="57" width="32" height="3" ' + s + '/>' +
+              '<rect x="10" y="69" width="32" height="5" ' + b + '/>' +
+              // Falling path & orb
+              '<line x1="26" y1="10" x2="26" y2="41" ' + b + ' stroke-dasharray="2 2"/>' +
+              '<circle cx="26" cy="42" r="2.6" ' + f + '/>' +
+            '</svg>';
+
+          case 23: // Tethered Wrecking Ball: top winch rail, diagonal chain, swinging orb, side brackets + diamond keystone
+            return '<svg viewBox="0 0 52 84">' +
+              '<line x1="8" y1="12" x2="44" y2="12" ' + s + '/>' +
+              '<rect x="22" y="9" width="8" height="6" ' + s + '/>' +
+              // Side brackets
+              '<polyline points="8,24 14,24 14,30 8,30" ' + s + '/>' +
+              '<polyline points="44,24 38,24 38,30 44,30" ' + s + '/>' +
+              '<polyline points="8,42 14,42 14,48 8,48" ' + s + '/>' +
+              '<polyline points="44,42 38,42 38,48 44,48" ' + s + '/>' +
+              // Diagonal chain + swing arc + orb
+              '<line x1="26" y1="15" x2="35" y2="45" ' + b + '/>' +
+              '<path d="M 16 45 Q 26 52 35 45" ' + s + ' stroke-dasharray="2 2"/>' +
+              '<circle cx="35" cy="45" r="2.8" ' + f + '/>' +
+              // Bottom Diamond Keystone
+              '<polygon points="26,62 32,68 26,74 20,68" ' + b + '/>' +
+            '</svg>';
+
+          case 22: // Gravity Tower Collapse: vertical guide rails, stacked slabs dropping onto floor crown socket
+            return '<svg viewBox="0 0 52 84">' +
+              '<line x1="11" y1="10" x2="11" y2="74" ' + s + '/>' +
+              '<line x1="41" y1="10" x2="41" y2="74" ' + s + '/>' +
+              '<line x1="8" y1="74" x2="44" y2="74" ' + s + '/>' +
+              // Stacked slabs
+              '<rect x="16" y="24" width="20" height="5" ' + s + '/>' +
+              '<rect x="16" y="31" width="20" height="5" ' + s + '/>' +
+              '<rect x="16" y="38" width="20" height="5" ' + s + '/>' +
+              // Crown atop stack
+              '<polygon points="18,22 21,16 26,20 31,16 34,22" ' + b + '/>' +
+              // Downward gravity arrows
+              '<line x1="26" y1="47" x2="26" y2="62" ' + b + '/>' +
+              '<polyline points="23,59 26,62 29,59" ' + b + '/>' +
+              // Floor socket
+              '<polyline points="17,70 17,74 35,74 35,70" ' + b + '/>' +
+            '</svg>';
+
+          case 21: // Hydraulic Crush Escape: opposing pistons closing inward on central crystal locks
+            return '<svg viewBox="0 0 52 84">' +
+              '<line x1="8" y1="14" x2="44" y2="14" ' + s + '/>' +
+              '<line x1="8" y1="70" x2="44" y2="70" ' + s + '/>' +
+              // Left piston
+              '<line x1="6" y1="30" x2="16" y2="30" ' + s + '/>' +
+              '<line x1="6" y1="54" x2="16" y2="54" ' + s + '/>' +
+              '<rect x="16" y="18" width="3" height="48" ' + b + '/>' +
+              // Right piston
+              '<line x1="36" y1="30" x2="46" y2="30" ' + s + '/>' +
+              '<line x1="36" y1="54" x2="46" y2="54" ' + s + '/>' +
+              '<rect x="33" y="18" width="3" height="48" ' + b + '/>' +
+              // Central lock nodes + orb
+              '<polygon points="26,24 29,27 26,30 23,27" ' + s + '/>' +
+              '<polygon points="26,54 29,57 26,60 23,57" ' + s + '/>' +
+              '<circle cx="26" cy="42" r="2.6" ' + f + '/>' +
+            '</svg>';
+
+          case 20: // Crystal Core Reveal: containment ring, fractured hex shell, inner core diamond
+            return '<svg viewBox="0 0 52 84">' +
+              '<circle cx="26" cy="42" r="19" ' + s + '/>' +
+              '<circle cx="26" cy="42" r="16" ' + s + ' stroke-dasharray="3 2"/>' +
+              // Hex shell facets
+              '<polygon points="26,30 36,36 36,48 26,54 16,48 16,36" ' + s + '/>' +
+              // Inner core
+              '<polygon points="26,35 31,42 26,49 21,42" ' + b + '/>' +
+              // Ricochet path
+              '<polyline points="14,31 21,36 12,48" ' + b + '/>' +
+              '<circle cx="14" cy="31" r="2.2" ' + f + '/>' +
+            '</svg>';
+
+          case 19: // 1-Millimeter Gauntlet: vertical corridor with interleaved razor/iris blades & straight 1mm trajectory
+            return '<svg viewBox="0 0 52 84">' +
+              '<line x1="12" y1="8" x2="12" y2="76" ' + s + '/>' +
+              '<line x1="40" y1="8" x2="40" y2="76" ' + s + '/>' +
+              // Interleaved blades leaving 1mm center slot
+              '<line x1="12" y1="22" x2="23" y2="22" ' + s + '/><line x1="29" y1="22" x2="40" y2="22" ' + s + '/>' +
+              '<line x1="12" y1="36" x2="23" y2="36" ' + s + '/><line x1="29" y1="36" x2="40" y2="36" ' + s + '/>' +
+              '<line x1="12" y1="50" x2="23" y2="50" ' + s + '/><line x1="29" y1="50" x2="40" y2="50" ' + s + '/>' +
+              '<line x1="12" y1="64" x2="23" y2="64" ' + s + '/><line x1="29" y1="64" x2="40" y2="64" ' + s + '/>' +
+              // Center trajectory
+              '<line x1="26" y1="10" x2="26" y2="74" ' + b + '/>' +
+              '<circle cx="26" cy="43" r="2.4" ' + f + '/>' +
+            '</svg>';
+
+          case 18: // Last Stubborn Pixel: frame with 1 remaining corner block & 3 near-miss arcs
+            return '<svg viewBox="0 0 52 84">' +
+              '<rect x="10" y="24" width="32" height="36" ' + s + '/>' +
+              // Stubborn corner pixel
+              '<rect x="33" y="27" width="6" height="6" ' + b + '/>' +
+              // 3 near-miss grazing arcs
+              '<path d="M 14 54 Q 30 42 30 28" ' + s + ' stroke-dasharray="2 2"/>' +
+              '<path d="M 16 32 Q 28 38 39 38" ' + s + ' stroke-dasharray="2 2"/>' +
+              '<line x1="18" y1="48" x2="32" y2="34" ' + b + '/>' +
+              '<circle cx="24" cy="42" r="2.4" ' + f + '/>' +
+            '</svg>';
+
+          case 17: // Shattering Glass Bridge: stepped glass platforms + vertical laser gates
+            return '<svg viewBox="0 0 52 84">' +
+              '<line x1="18" y1="12" x2="18" y2="72" ' + s + ' stroke-dasharray="2 3"/>' +
+              '<line x1="34" y1="12" x2="34" y2="72" ' + s + ' stroke-dasharray="2 3"/>' +
+              '<line x1="10" y1="24" x2="22" y2="24" ' + s + '/>' +
+              '<line x1="30" y1="36" x2="42" y2="36" ' + s + '/>' +
+              '<line x1="10" y1="48" x2="22" y2="48" ' + s + '/>' +
+              '<line x1="28" y1="60" x2="42" y2="60" ' + b + '/>' +
+              '<polyline points="16,20 35,33 17,45 34,57" ' + b + '/>' +
+              '<circle cx="34" cy="57" r="2.4" ' + f + '/>' +
+            '</svg>';
+
+          case 16: // Escalation Chaos: 1 -> 2 -> 4 branching paths inside prism chamber
+            return '<svg viewBox="0 0 52 84">' +
+              '<rect x="10" y="16" width="32" height="52" ' + s + '/>' +
+              '<line x1="26" y1="22" x2="26" y2="34" ' + b + '/>' +
+              '<polyline points="18,46 26,34 34,46" ' + b + '/>' +
+              '<polyline points="14,60 18,46 22,60" ' + s + '/>' +
+              '<polyline points="30,60 34,46 38,60" ' + s + '/>' +
+              '<circle cx="26" cy="34" r="2.2" ' + f + '/>' +
+              '<circle cx="18" cy="46" r="2.0" ' + f + '/>' +
+              '<circle cx="34" cy="46" r="2.0" ' + f + '/>' +
+            '</svg>';
+
+          case 15: // Territory Clash: split arena with two opposing nodes
+            return '<svg viewBox="0 0 52 84">' +
+              '<rect x="10" y="20" width="32" height="44" ' + s + '/>' +
+              '<polyline points="10,48 22,44 30,38 42,34" ' + b + '/>' +
+              '<circle cx="19" cy="31" r="2.6" ' + f + '/>' +
+              '<circle cx="33" cy="53" r="2.6" ' + s + '/>' +
+            '</svg>';
+
+          default: // EP.14 Escape the Rotating Rings: concentric broken rings with exit path
+            return '<svg viewBox="0 0 52 84">' +
+              '<path d="M 33 42 A 7 7 0 1 1 26 35" ' + s + '/>' +
+              '<path d="M 26 30 A 12 12 0 1 1 14 42" ' + s + '/>' +
+              '<path d="M 43 42 A 17 17 0 1 1 34 27" ' + s + '/>' +
+              '<polyline points="26,42 32,34 39,24" ' + b + '/>' +
+              '<circle cx="39" cy="24" r="2.4" ' + f + '/>' +
+            '</svg>';
+        }
+      }
+
+      var STORAGE_STATUS = 'physics_archive_status_v2';
+      var STORAGE_CONFIG = 'physics_archive_cfg_v2';
+      var STATUS_CYCLE = ['QUEUED', 'RENDERED', 'PUBLISHED'];
+
+      var state = {
+        filter: 'all',
+        search: '',
+        newestFirst: true,
+        prefix: './',
+        nameMode: 'full', // 'full' | 'short'
+        statuses: {},
+        fileCheck: {}, // num -> 'found' | 'missing'
+        openDrawers: {}
+      };
+
+      try {
+        var savedCfg = JSON.parse(localStorage.getItem(STORAGE_CONFIG) || 'null');
+        if (savedCfg && typeof savedCfg === 'object') {
+          if (typeof savedCfg.prefix === 'string') state.prefix = savedCfg.prefix;
+          if (savedCfg.nameMode === 'short' || savedCfg.nameMode === 'full') state.nameMode = savedCfg.nameMode;
+        }
+        var savedSt = JSON.parse(localStorage.getItem(STORAGE_STATUS) || 'null');
+        if (savedSt && typeof savedSt === 'object') {
+          state.statuses = savedSt;
+        }
+      } catch (e) {}
+
+      function persistConfig() {
+        try {
+          localStorage.setItem(STORAGE_CONFIG, JSON.stringify({
+            prefix: state.prefix,
+            nameMode: state.nameMode
+          }));
+        } catch (e) {}
+      }
+
+      function persistStatuses() {
+        try {
+          localStorage.setItem(STORAGE_STATUS, JSON.stringify(state.statuses));
+        } catch (e) {}
+      }
+
+      function normalizePrefix(raw) {
+        var p = (raw || '').trim();
+        if (!p || p === '.') return './';
+        if (p.charAt(p.length - 1) !== '/') p += '/';
+        return p;
+      }
+
+      function resolveUrl(ep) {
+        var base = normalizePrefix(state.prefix);
+        var file = state.nameMode === 'short' ? ep.shortFile : ep.fullFile;
+        return base + file;
+      }
+
+      // Subtle Toast
+      var toastEl = document.getElementById('toast');
+      var toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('show');
+        }, 1800);
+      }
+
+      // iOS Safari Clipboard
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(label || 'Copied to clipboard');
+          }).catch(function () {
+            fallbackCopy(text, label);
+          });
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(label || 'Copied to clipboard');
+        } catch (e) {
+          showToast('Unable to copy');
+        }
+      }
+
+      function updateHeaderCounter() {
+        var pubCount = 0;
+        for (var i = 0; i < EPISODES.length; i++) {
+          if ((state.statuses[EPISODES[i].num] || 'QUEUED') === 'PUBLISHED') {
+            pubCount++;
+          }
+        }
+        document.getElementById('published-counter').textContent = 'PUBLISHED ' + pubCount + ' / ' + EPISODES.length;
+      }
+
+      function syncConfigSheetUI() {
+        var norm = normalizePrefix(state.prefix);
+        document.querySelectorAll('.seg-option[data-prefix]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-prefix') === norm);
+        });
+        document.querySelectorAll('.seg-option[data-namemode]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-namemode') === state.nameMode);
+        });
+        var customInput = document.getElementById('input-custom-prefix');
+        if (norm !== './' && norm !== './episodes/') {
+          customInput.value = norm;
+        }
+      }
+
+      function renderFeed() {
+        var feedEl = document.getElementById('episode-feed');
+        var q = state.search.trim().toLowerCase();
+
+        var filtered = EPISODES.filter(function (ep) {
+          if (state.filter !== 'all' && ep.category !== state.filter) return false;
+          if (!q) return true;
+          var hay = (ep.code + ' ' + ep.title + ' ' + ep.series + ' ' + ep.desc + ' ' + ep.fullFile).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+
+        if (!state.newestFirst) {
+          filtered = filtered.slice().reverse();
+        }
+
+        if (filtered.length === 0) {
+          feedEl.innerHTML = '<div class="empty-msg">No episodes match the active filter.</div>';
+          return;
+        }
+
+        var out = '';
+        for (var i = 0; i < filtered.length; i++) {
+          var ep = filtered[i];
+          var url = resolveUrl(ep);
+          var st = state.statuses[ep.num] || 'QUEUED';
+          var checkSt = state.fileCheck[ep.num] || '';
+          var isDrawerOpen = !!state.openDrawers[ep.num];
+
+          out += '' +
+            '<article class="ep-card" data-status="' + st + '">' +
+              '<div class="ep-main">' +
+                '<div class="blueprint-frame" data-action="launch" data-url="' + url + '" aria-label="Open ' + ep.code + '">' +
+                  getBlueprintSvg(ep.num) +
+                '</div>' +
+                '<div class="ep-body">' +
+                  '<div>' +
+                    '<div class="ep-top-meta">' +
+                      '<div class="ep-id-row">' +
+                        '<span class="file-dot ' + checkSt + '" title="File availability"></span>' +
+                        '<span class="ep-code mono">' + ep.code + '</span>' +
+                        '<span class="ep-series">' + ep.series + '</span>' +
+                      '</div>' +
+                      '<button type="button" class="status-toggle" data-state="' + st + '" data-action="cycle-status" data-ep="' + ep.num + '">' +
+                        st +
+                      '</button>' +
+                    '</div>' +
+                    '<div class="ep-launch-trigger" data-action="launch" data-url="' + url + '">' +
+                      '<h2 class="ep-title">' + ep.title + '</h2>' +
+                      '<p class="ep-desc">' + ep.desc + '</p>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="ep-actions">' +
+                    '<button type="button" class="btn-open" data-action="launch" data-url="' + url + '">' +
+                      '<span>Open</span>' +
+                    '</button>' +
+                    '<button type="button" class="btn-drawer ' + (isDrawerOpen ? 'open' : '') + '" data-action="toggle-drawer" data-ep="' + ep.num + '">' +
+                      'Copy & Info' +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ep-drawer ' + (isDrawerOpen ? 'open' : '') + '">' +
+                '<div class="drawer-block">' +
+                  '<span class="drawer-label">Target Path</span>' +
+                  '<div class="drawer-path mono">' + url + '</div>' +
+                '</div>' +
+                '<div class="drawer-block">' +
+                  '<span class="drawer-label">YouTube Shorts Title</span>' +
+                  '<div class="drawer-text">' + ep.ytTitle + '</div>' +
+                '</div>' +
+                '<div class="drawer-block">' +
+                  '<span class="drawer-label">Social Caption & Hashtags</span>' +
+                  '<div class="drawer-text">' + ep.caption + '</div>' +
+                '</div>' +
+                '<div class="drawer-btn-row">' +
+                  '<button type="button" class="btn-copy" data-action="copy-caption" data-ep="' + ep.num + '">Copy Caption</button>' +
+                  '<button type="button" class="btn-copy" data-action="copy-yt" data-ep="' + ep.num + '">Copy YT Title</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>';
+        }
+
+        feedEl.innerHTML = out;
+      }
+
+      // Event Delegation for Feed Interactions
+      document.getElementById('episode-feed').addEventListener('click', function (e) {
+        var el = e.target.closest('[data-action]');
+        if (!el) return;
+
+        var action = el.getAttribute('data-action');
+        if (action === 'launch') {
+          var targetUrl = el.getAttribute('data-url');
+          if (targetUrl) window.location.href = targetUrl;
+        } else if (action === 'cycle-status') {
+          var epNum = parseInt(el.getAttribute('data-ep'), 10);
+          var cur = state.statuses[epNum] || 'QUEUED';
+          var next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(cur) + 1) % STATUS_CYCLE.length];
+          state.statuses[epNum] = next;
+          persistStatuses();
+          updateHeaderCounter();
+          renderFeed();
+        } else if (action === 'toggle-drawer') {
+          var id = parseInt(el.getAttribute('data-ep'), 10);
+          state.openDrawers[id] = !state.openDrawers[id];
+          renderFeed();
+        } else if (action === 'copy-caption') {
+          var capId = parseInt(el.getAttribute('data-ep'), 10);
+          var epObj = EPISODES.find(function (item) { return item.num === capId; });
+          if (epObj) copyText(epObj.caption, 'Caption copied');
+        } else if (action === 'copy-yt') {
+          var ytId = parseInt(el.getAttribute('data-ep'), 10);
+          var ytObj = EPISODES.find(function (item) { return item.num === ytId; });
+          if (ytObj) copyText(ytObj.ytTitle, 'YouTube title copied');
+        }
+      });
+
+      // Search & Sort
+      document.getElementById('search-input').addEventListener('input', function () {
+        state.search = this.value;
+        renderFeed();
+      });
+
+      document.getElementById('btn-sort').addEventListener('click', function () {
+        state.newestFirst = !state.newestFirst;
+        this.textContent = state.newestFirst ? '24 → 14' : '14 → 24';
+        renderFeed();
+      });
+
+      // Filter Tabs
+      document.querySelectorAll('.filter-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.filter-tab').forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          state.filter = tab.getAttribute('data-filter');
+          renderFeed();
+        });
+      });
+
+      // Path Config Sheet
+      var configSheet = document.getElementById('config-sheet');
+      document.getElementById('btn-open-config').addEventListener('click', function () {
+        syncConfigSheetUI();
+        configSheet.classList.add('open');
+      });
+      document.getElementById('btn-close-config').addEventListener('click', function () {
+        configSheet.classList.remove('open');
+      });
+      configSheet.addEventListener('click', function (e) {
+        if (e.target === configSheet) configSheet.classList.remove('open');
+      });
+
+      document.querySelectorAll('.seg-option[data-prefix]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.prefix = btn.getAttribute('data-prefix');
+          document.getElementById('input-custom-prefix').value = '';
+          state.fileCheck = {};
+          persistConfig();
+          syncConfigSheetUI();
+          renderFeed();
+        });
+      });
+
+      document.getElementById('input-custom-prefix').addEventListener('input', function () {
+        state.prefix = this.value || './';
+        state.fileCheck = {};
+        persistConfig();
+        syncConfigSheetUI();
+        renderFeed();
+      });
+
+      document.querySelectorAll('.seg-option[data-namemode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.nameMode = btn.getAttribute('data-namemode');
+          state.fileCheck = {};
+          persistConfig();
+          syncConfigSheetUI();
+          renderFeed();
+        });
+      });
+
+      // Verify Files via HTTP HEAD Request
+      document.getElementById('btn-verify-files').addEventListener('click', async function () {
+        var summaryEl = document.getElementById('verify-summary');
+        if (window.location.protocol === 'file:') {
+          summaryEl.textContent = 'Local file:// mode detected. Deploy to GitHub Pages to run HTTP verification.';
+          return;
+        }
+        summaryEl.textContent = 'Checking 11 episode paths...';
+        var found = 0;
+        var tasks = EPISODES.map(async function (ep) {
+          var url = resolveUrl(ep);
+          try {
+            var res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+            if (res.ok) {
+              state.fileCheck[ep.num] = 'found';
+              found++;
+            } else {
+              state.fileCheck[ep.num] = 'missing';
+            }
+          } catch (err) {
+            state.fileCheck[ep.num] = 'missing';
+          }
+        });
+        await Promise.all(tasks);
+        summaryEl.textContent = found + ' of ' + EPISODES.length + ' files verified on active path.';
+        renderFeed();
+      });
+
+      // Save Clean Standalone index.html via Blob Download
+      document.getElementById('btn-save-html').addEventListener('click', function () {
+        try {
+          // Close modal sheet before serializing clean HTML
+          configSheet.classList.remove('open');
+          var htmlStr = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          var blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+          var blobUrl = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = 'index.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 2000);
+          showToast('Saved index.html');
+        } catch (err) {
+          showToast('Download failed');
+        }
+      });
+
+      // Boot
+      updateHeaderCounter();
+      syncConfigSheetUI();
+      renderFeed();
+    })();
+  </script>
+
+</body></html>
